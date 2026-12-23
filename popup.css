@@ -1,0 +1,367 @@
+:root {
+  --bg: #eef6f3;
+  --card: #ffffff;
+  --border: #e0e3e7;
+  --text: #202124;
+  --muted: #5f6368;
+  --blue: #0f7b5a;
+  --blue-soft: #dcf8ee;
+  --green: #137333;
+  --green-soft: #e6f4ea;
+  --surface: #f8f9fa;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  width: 376px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.shell {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gh-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 2px;
+}
+
+.gh-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gh-icon-badge {
+  width: 36px;
+  height: 36px;
+}
+
+.gh-brand h1 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.15px;
+}
+
+.subtitle {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.status-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.status-pill.m3 {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.status-pill.forced {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.status-pill.desk {
+  background: #e8eaed;
+  color: var(--muted);
+}
+
+.gh-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.06);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.head-switches {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.card-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.meta-text {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.meta-text.live-catchup {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  background: var(--surface);
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 6px 4px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.seg-btn.active {
+  background: var(--card);
+  color: var(--blue);
+  box-shadow: 0 1px 3px rgba(60, 64, 67, 0.14);
+}
+
+.action-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 8px;
+}
+
+.action-row.three-col {
+  grid-template-columns: 1.15fr 1.15fr 0.85fr;
+  gap: 6px;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.pill-btn:hover {
+  background: #eceff1;
+}
+
+.pill-btn.primary {
+  background: var(--blue);
+  color: #ffffff;
+  border-color: var(--blue);
+}
+
+.pill-btn.primary:hover {
+  background: #0a5c43;
+}
+
+.pill-btn.toggle.active {
+  background: var(--blue-soft);
+  color: var(--blue);
+  border-color: #8fe3c8;
+}
+
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.metric {
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 7px 6px;
+  text-align: center;
+}
+
+.metric-label {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.metric-val {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  margin-top: 2px;
+}
+
+.compact-select {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px 6px;
+  font-size: 11.5px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.toggle-row input[type="checkbox"],
+.mini-switch input[type="checkbox"] {
+  accent-color: var(--blue);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.mini-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.chip-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.chip-grid.speed-presets {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.chip-btn {
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip-btn.chip-featured {
+  grid-column: 1 / -1;
+  padding: 7px 10px;
+  font-size: 11.5px;
+}
+
+.chip-btn.active {
+  background: var(--blue-soft);
+  color: var(--blue);
+  border-color: #8fe3c8;
+}
+
+.sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.slider-row {
+  display: grid;
+  grid-template-columns: 74px 1fr 38px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.slider-row input[type="range"] {
+  width: 100%;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+.slider-val {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.speed-bar {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: 8px;
+}
+
+.speed-readout {
+  background: var(--blue-soft);
+  color: var(--blue);
+  border-color: #8fe3c8;
+}
+
+.shortcut-hint {
+  font-size: 10.5px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.45;
+}
+
+.key-row {
+  display: grid;
+  grid-template-columns: 1fr 92px 76px;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 2px 0;
+}
+
+.key-side {
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font-size: 11px;
+  text-align: right;
+  cursor: pointer;
+}
+
+.key-all {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 6px;
+}

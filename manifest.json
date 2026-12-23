@@ -1,0 +1,68 @@
+{
+  "manifest_version": 3,
+  "name": "Mega Stream",
+  "short_name": "Mega Stream",
+  "version": "1.6.0",
+  "description": "Best quality, live delay, speed keys and a sharper picture for Kick, Twitch and YouTube. Works especially well with Kick.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Mega Stream",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "exclude_matches": [
+        "https://meet.google.com/*",
+        "https://teams.microsoft.com/*"
+      ],
+      "js": [
+        "page_hook.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "exclude_matches": [
+        "https://meet.google.com/*",
+        "https://teams.microsoft.com/*"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "world": "ISOLATED"
+    }
+  ],
+  "homepage_url": "https://github.com/BrikBeans/mega-stream",
+  "minimum_chrome_version": "111"
+}
