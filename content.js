@@ -64,8 +64,7 @@
   let isActive = false;
   let osdEl = null;
   let osdHideTimer = null;
-  let speedBoxEl = null;
-  let speedBoxValueEl = null;
+  const speedBoxes = new Map(); // video -> { el, speed }
   let cursorHideTimer = null;
   let pollIntervalId = null;
   let windowedFsVideo = null;
@@ -540,16 +539,15 @@
     button:active { font-weight: bold; }
   `;
 
-  function ensureSpeedBox() {
-    if (speedBoxEl) return;
-    speedBoxEl = document.createElement('mega-stream-speed');
+  function makeSpeedBox() {
+    const speedBoxEl = document.createElement('mega-stream-speed');
     speedBoxEl.style.cssText = 'all:initial;position:fixed;z-index:2147483646;display:none;';
     const root = speedBoxEl.attachShadow({ mode: 'open' });
     const style = document.createElement('style');
     style.textContent = SPEED_BOX_CSS;
     const box = document.createElement('div');
     box.id = 'box';
-    speedBoxValueEl = document.createElement('span');
+    const speedBoxValueEl = document.createElement('span');
     speedBoxValueEl.id = 'speed';
     const buttons = document.createElement('span');
     buttons.id = 'buttons';
@@ -588,32 +586,47 @@
     for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart']) {
       speedBoxEl.addEventListener(t, (e) => e.stopPropagation());
     }
+    return { el: speedBoxEl, speed: speedBoxValueEl };
   }
 
   function updateSpeedBox() {
-    const v = speedOn() && settings.showSpeedBox ? findBestVideo() : null;
-    const r = v?.getBoundingClientRect();
-    const host = document.fullscreenElement || document.body;
-    const show = r && r.width >= 200 && r.height >= 110 && r.top > -20 && r.top < innerHeight && v.readyState > 0
-      && !(v.loop && v.muted && !v.controls) && host && host.tagName !== 'VIDEO';
-    if (!show) {
-      if (speedBoxEl) speedBoxEl.style.display = 'none';
-      return;
+    const videos = speedOn() && settings.showSpeedBox ? [...document.querySelectorAll('video')] : [];
+    const full = document.fullscreenElement;
+    const host = full || document.body;
+    const shown = new Set();
+    for (const v of videos) {
+      const r = v.getBoundingClientRect();
+      const show = r.width >= 40 && r.height >= 40 && r.top > -20 && r.top < innerHeight && v.readyState > 0
+        && !(v.loop && v.muted && !v.controls) && host && host.tagName !== 'VIDEO' && (!full || full.contains(v))
+        && getComputedStyle(v).visibility !== 'hidden';
+      if (!show) continue;
+      shown.add(v);
+      if (!speedBoxes.has(v)) speedBoxes.set(v, makeSpeedBox());
+      const { el, speed } = speedBoxes.get(v);
+      if (el.parentNode !== host) host.append(el);
+      const s = el.style;
+      const top = `${Math.max(0, r.top) + (/(^|\.)netflix\.com$/.test(location.hostname) ? 85 : 0)}px`; // below Netflix's back arrow
+      const left = `${Math.max(0, r.left)}px`;
+      if (s.top !== top) s.top = top;
+      if (s.left !== left) s.left = left;
+      if (s.display !== 'block') s.display = 'block';
+      const text = v.playbackRate.toFixed(2);
+      if (speed.textContent !== text) speed.textContent = text;
     }
-    ensureSpeedBox();
-    if (speedBoxEl.parentNode !== host) host.append(speedBoxEl);
-    const s = speedBoxEl.style;
-    const top = `${Math.max(0, r.top) + (/(^|\.)netflix\.com$/.test(location.hostname) ? 85 : 0)}px`; // below Netflix's back arrow
-    if (s.top !== top) s.top = top;
-    if (s.left !== `${Math.max(0, r.left)}px`) s.left = `${Math.max(0, r.left)}px`;
-    if (s.display !== 'block') s.display = 'block';
-    const text = v.playbackRate.toFixed(2);
-    if (speedBoxValueEl.textContent !== text) speedBoxValueEl.textContent = text;
+    for (const [v, { el }] of speedBoxes) {
+      if (shown.has(v)) continue;
+      if (v.isConnected) {
+        el.style.display = 'none';
+      } else {
+        el.remove();
+        speedBoxes.delete(v);
+      }
+    }
   }
   document.addEventListener('ratechange', () => updateSpeedBox(), true);
   document.addEventListener('fullscreenchange', () => setTimeout(updateSpeedBox, 100));
-  window.addEventListener('scroll', () => { if (speedBoxEl) updateSpeedBox(); }, { capture: true, passive: true });
-  window.addEventListener('resize', () => { if (speedBoxEl) updateSpeedBox(); }, { passive: true });
+  window.addEventListener('scroll', () => { if (speedBoxes.size) updateSpeedBox(); }, { capture: true, passive: true });
+  window.addEventListener('resize', () => { if (speedBoxes.size) updateSpeedBox(); }, { passive: true });
   setInterval(updateSpeedBox, 1000);
 
   function toggleSpeedBox() {
@@ -634,7 +647,7 @@
     }
     window.postMessage({ type: 'ULTRON_PROJ_SET_SPEED', speed: clamped }, '*');
     updateSpeedBox();
-    if (speedBoxEl?.style.display !== 'block') showOsd(`Speed ${clamped.toFixed(2)}×`); // the box already shows it
+    if (![...speedBoxes.values()].some((b) => b.el.style.display === 'block')) showOsd(`Speed ${clamped.toFixed(2)}×`); // the box already shows it
     return clamped;
   }
 

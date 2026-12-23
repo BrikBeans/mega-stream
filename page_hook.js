@@ -826,8 +826,10 @@
     const v = pickPrimaryVideo();
     const clamped = clampSpeed(speed);
     if (!v) return;
-    if (force || Math.abs((v.playbackRate || 1.0) - clamped) > 0.005) {
-      writePlaybackRate(v, clamped);
+    // Every video on the page gets it, except silent looping clips.
+    for (const other of document.querySelectorAll('video')) {
+      if (other !== v && other.loop && other.muted && !other.controls) continue;
+      if ((force && other === v) || Math.abs((other.playbackRate || 1.0) - clamped) > 0.005) writePlaybackRate(other, clamped);
     }
   }
 
