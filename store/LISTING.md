@@ -14,7 +14,7 @@ Works especially well with Kick (Kick enhancer & low latency)
 - Handles bad internet. Three stalls in a minute and it drops one quality step, then tries the better one again later.
 - Live delay counter next to the chat title. A clean badge with the seconds you are behind the streamer, taken from Kick's own player.
 - One-click player reload. Click the delay badge to restart the stream at live while keeping the page and chat untouched. On YouTube it jumps to live.
-- Stay close to live (automatic low-latency catch-up). Smoothly tapers playback speed up to 1.2x when you fall behind and eases cleanly back to 1.0x near live. It backs off when too little video is loaded, and leaves you alone if you rewind.
+- Stay close to live (automatic low-latency catch-up). On Kick, playback speeds up to 1.2x when you fall behind and glides back to normal near live. It keeps adjusting to your delay, how much video is loaded and how steady your connection is, and leaves you alone if you rewind.
 
 Twitch and YouTube (Source quality, AV1 fix & latency)
 - Best quality automatically. Locks Twitch to Source (1080p60) and YouTube up to 1440p on desk monitors or 4K (2160p) in big-screen mode (you choose the cap).

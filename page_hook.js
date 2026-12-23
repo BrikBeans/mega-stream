@@ -16,15 +16,17 @@
   const LIVE_DRIFT_STOP_SEC = 4;
   const LIVE_CATCHUP_RATE = 1.06;
   const LIVE_DVR_MAX_LAG_SEC = 45.0;
-  // Kick and Twitch: stay close to live. Faster (never above 1.2x) while the real delay is over STAY_START_SEC and
-  // there is loaded video to spare, back to 1x at STAY_TARGET_SEC. Very far behind: skip, or start the stream again.
-  const STAY_START_SEC = 3;
+  // Kick and Twitch: stay close to live. Very far behind = skip, or start the stream again.
+  // Kick also plays faster (never above 1.2x). The speed follows three things:
+  // the delay right now, how much video was loaded at the lowest point of the last 3 seconds, and "goal":
+  // the delay this connection can hold. Goal goes up after a stall and slowly back down while it plays well.
   const STAY_TARGET_SEC = 2;
   const STAY_SKIP_SEC = 10;
   const STAY_RELOAD_SEC = 8;
-  const stay = { video: null, starved: 0, holdUntil: 0, lastSkip: 0, lastReload: 0, spare: 1 };
-  // Tapers with the delay: 7s or more = 1.2x, 4.5s = 1.1x, 3s = 1.04x, then exactly 1x at the target.
-  const stayRate = (sec) => 1 + Math.round(Math.min(0.2, Math.max(0.01, (sec - STAY_TARGET_SEC) * 0.04)) * 100) / 100;
+  const GOAL_START = 1.6;
+  const GOAL_MIN = 1.2;
+  const GOAL_MAX = 4;
+  const stay = { video: null, starved: 0, holdUntil: 0, lastSkip: 0, lastReload: 0, goal: GOAL_START, calmSince: 0, seen: null, loaded: [], best: Infinity };
 
   // on(): speed + quality lock run on Monitor 3 (active) AND in main-monitor lite mode.
   // Preload stays Monitor-3-only (state.active); live catch-up too, except on Kick (catchupOn).
@@ -543,11 +545,13 @@
       if (jump < -3) kickRewound = true;
       else if (jump > 3) kickRewound = false;
     }, true);
-    // Loading while we catch up = we cut it too close: keep more loaded and take a break.
+    // A stall: this connection needs more reserve. More so when it was us speeding up.
     document.addEventListener('waiting', (e) => {
-      if (e.target !== stay.video || !latencyCatchupActive) return;
-      stay.spare = Math.min(4, stay.spare + 0.7);
-      stay.holdUntil = Date.now() + 8000;
+      const now = Date.now();
+      if (e.target !== stay.video || now < stay.holdUntil || e.target.seeking) return;
+      stay.goal = Math.min(GOAL_MAX, stay.goal + (catchupRate > 1 && latencyCatchupActive ? 0.6 : 0.3));
+      stay.calmSince = now;
+      stay.holdUntil = now + 4000;
       disarmLatencyCatchup(e.target, true);
     }, true);
   }
@@ -737,45 +741,84 @@
     }
   }
 
+  // The player reports its delay only now and then. In between: every second that passed without a second of video adds one.
+  function delayNow(v, sec) {
+    const p = isKick() ? [...kickPlayers.values()].filter((q) => q.latencyAt).sort((a, b) => b.latencyAt - a.latencyAt)[0] : null;
+    if (!p || sec === null) return sec;
+    if (stay.seen?.at !== p.latencyAt || stay.seen.video !== v) {
+      stay.seen = { at: p.latencyAt, video: v, sec, wall: performance.now(), time: v.currentTime };
+    }
+    return Math.max(0, stay.seen.sec + (performance.now() - stay.seen.wall) / 1000 - (v.currentTime - stay.seen.time));
+  }
+
+  function setCatchupRate(v, rate, sec) {
+    const starting = !latencyCatchupActive;
+    latencyCatchupActive = true;
+    catchupRate = rate;
+    if (Math.abs(v.playbackRate - rate) > 0.005) writePlaybackRate(v, rate);
+    if (starting) notifyCatchupState(true, rate, sec);
+  }
+
   function stayLive(v, ahead) {
     const now = Date.now();
     const sec = realLatency(v);
-    if (stay.video !== v) Object.assign(stay, { video: v, starved: 0, holdUntil: now + 3000, spare: 1 });
-    // The player reports its delay only now and then. What is loaded is always current, so never trust more than that + 1s.
-    const left = sec === null ? 0 : Math.min(sec, ahead + 1);
-    const enough = latencyCatchupActive ? ahead > stay.spare : ahead > stay.spare + 0.6;
-    if (sec === null || v.seeking || now < stay.holdUntil || !enough || left <= STAY_TARGET_SEC) {
+    if (stay.video !== v) Object.assign(stay, { video: v, starved: 0, holdUntil: now + 3000, goal: GOAL_START, calmSince: now, seen: null, loaded: [], best: Infinity });
+    if (sec === null || v.seeking || now < stay.holdUntil) {
+      stay.loaded = [];
       disarmLatencyCatchup(v, true);
-      if (sec === null || sec < STAY_RELOAD_SEC || enough) stay.starved = 0;
-      else if (!stay.starved) stay.starved = now;
-      else if (now - stay.starved > 12000 && now - stay.lastReload > 180000) {
-        // Far behind with nothing loaded to speed through: start the stream again at live.
-        stay.starved = 0;
-        stay.lastReload = now;
-        stay.holdUntil = now + 8000;
-        reloadPlayer();
-      }
       return;
     }
-    stay.starved = 0;
-    if (sec > STAY_SKIP_SEC && ahead > 6 && now - stay.lastSkip > 60000) {
-      stay.holdUntil = now + 3000;
+    const delay = delayNow(v, sec);
+    stay.loaded = [...stay.loaded.filter((x) => now - x.at < 3000), { at: now, ahead }];
+    const low = Math.min(...stay.loaded.map((x) => x.ahead));
+
+    // Far behind with too little loaded to skip or speed through: start the stream again at live.
+    const tooFar = delay > STAY_SKIP_SEC && ahead <= 6;
+    stay.best = Math.min(stay.best, delay); // never been close = a stream that is always this late, reloading won't help
+    if (stay.best >= STAY_RELOAD_SEC || (!tooFar && (delay < STAY_RELOAD_SEC || low > 1.5))) stay.starved = 0;
+    else if (!stay.starved) stay.starved = now;
+    else if (now - stay.starved > (tooFar ? 6000 : 12000) && now - stay.lastReload > 180000) {
+      stay.starved = 0;
+      stay.lastReload = now;
+      stay.best = Infinity;
+      stay.holdUntil = now + 8000;
+      disarmLatencyCatchup(v, true);
+      reloadPlayer();
+      return;
+    }
+    if (delay > STAY_SKIP_SEC && ahead > 6 && now - stay.lastSkip > (ahead > 9 ? 8000 : 60000)) {
+      stay.holdUntil = now + 2000;
       stay.lastSkip = now;
-      try { v.currentTime += Math.min(sec - 4, ahead - 3); } catch {}
+      disarmLatencyCatchup(v, true);
+      try { v.currentTime += Math.min(delay - STAY_TARGET_SEC - 1, ahead - 2.5); } catch {}
       return;
     }
     if (isTwitch()) return; // Twitch speeds up by itself (1.03x) and overrides any other speed
-    if (!latencyCatchupActive && left < STAY_START_SEC) return;
-    const rate = stayRate(left);
-    if (!latencyCatchupActive || Math.abs(rate - catchupRate) > 0.005) {
-      const starting = !latencyCatchupActive;
-      latencyCatchupActive = true;
-      catchupRate = rate;
-      writePlaybackRate(v, rate);
-      if (starting) notifyCatchupState(true, rate, sec);
-    } else if (Math.abs(v.playbackRate - catchupRate) > 0.005) {
-      writePlaybackRate(v, catchupRate);
+
+    // Playing well for a minute: try a little closer to live.
+    if (now - stay.calmSince > 60000) {
+      stay.calmSince = now - 45000;
+      stay.goal = Math.max(GOAL_MIN, stay.goal - 0.1);
     }
+    // Almost nothing loaded: a touch slower avoids a freeze, and a freeze would cost far more delay.
+    if (ahead < 0.4 || (latencyCatchupActive && catchupRate < 1 && ahead < 0.8)) {
+      setCatchupRate(v, 0.95, sec);
+      return;
+    }
+    const over = delay - stay.goal;
+    if (over <= 0.1 || (!latencyCatchupActive && over < 0.8)) {
+      disarmLatencyCatchup(v, true);
+      return;
+    }
+    const want = Math.min(0.2, over * 0.06, (low - 1) * 0.15);
+    if (want < (latencyCatchupActive ? 0.01 : 0.03)) {
+      disarmLatencyCatchup(v, true);
+      return;
+    }
+    const from = latencyCatchupActive ? Math.max(1, catchupRate) : 1;
+    const rate = Math.round(Math.min(1 + want, from + 0.04) * 100) / 100; // eases up, but backs off at once
+    // Leave tiny differences alone, so the speed glides instead of twitching.
+    setCatchupRate(v, latencyCatchupActive && Math.abs(rate - catchupRate) < 0.02 ? catchupRate : rate, sec);
   }
 
   function runLiveLatencyCatchup() {

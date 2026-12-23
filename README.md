@@ -18,7 +18,7 @@ For Brave, Chrome, Edge, Opera and other Chromium browsers. No account, no ads, 
 - **Handles bad internet.** Three stalls in a minute and it drops one quality step, then tries the better one again later.
 - **Live delay next to the chat title.** A small badge next to the chat title with the seconds you are behind the streamer, taken from Kick's own player.
 - **Click the badge to reload the player.** The stream starts again at live, and the page and chat stay as they are. On YouTube it jumps to live instead.
-- **Stay close to live (low latency catch-up).** If a Kick stream falls behind, Mega Stream gently speeds playback up (tapered up to 1.2x based on how far behind you are) and eases smoothly back to 1.0x as you reach live. It slows down again when too little video is loaded, and leaves you alone if you rewind on purpose.
+- **Stay close to live (low latency catch-up).** When a Kick stream falls behind, Mega Stream plays it up to 1.2x faster and glides back to normal near live. The speed keeps adjusting to how far behind you are, how much video is loaded and how steady your connection is. If you get stuck far behind, it skips ahead or restarts the player at live. It leaves you alone if you rewind on purpose.
 
 ### Twitch and YouTube
 - **Best quality.** Twitch goes to Source (1080p60). YouTube goes up to 1440p on a normal screen, and up to 4K in big-screen mode (you choose the limit).

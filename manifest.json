@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Mega Stream for Kick, Twitch & YouTube",
   "short_name": "Mega Stream",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "description": "Force 1080p, see stream delay, speed up video, reload the player and sharpen the picture on Kick, Twitch and YouTube.",
   "icons": {
     "16": "icons/icon16.png",
