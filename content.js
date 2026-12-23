@@ -41,7 +41,7 @@
     playbackSpeed: 1.0,
     fastSpeed: 1.8,
     rememberSpeed: true,
-    showSpeedPill: false,
+    showSpeedBox: true,
     showOsd: true,
     hotkeys: { slower: 's', faster: 'd' }, showLatency: true, // action -> key; anything missing is off (chosen in the popup)
     // Main-monitor lite mode: off Monitor 3, keep ONLY the speed keys/pill and a
@@ -64,8 +64,8 @@
   let isActive = false;
   let osdEl = null;
   let osdHideTimer = null;
-  let speedPillEl = null;
-  let speedPillValueEl = null;
+  let speedBoxEl = null;
+  let speedBoxValueEl = null;
   let cursorHideTimer = null;
   let pollIntervalId = null;
   let windowedFsVideo = null;
@@ -144,7 +144,7 @@
         }
       }
     } else if (IS_TOP) {
-      updateSpeedPill();
+      updateSpeedBox();
     }
   }
 
@@ -317,7 +317,7 @@
       exitWindowedFullscreen();
     }
     if (IS_TOP) {
-      updateSpeedPill();
+      updateSpeedBox();
     }
   }
 
@@ -461,6 +461,7 @@
   // --- Live latency: a small badge next to the chat title (Kick, Twitch); on the video when no chat shows ---
   let latencyEl = null;
   let latencySec = null;
+  let reloadingUntil = 0;
 
   function chatHeader() {
     if (document.fullscreenElement) return null;
@@ -478,12 +479,25 @@
   }
 
   function drawLatency() {
-    const v = latencySec !== null && settings.showLatency !== false && speedOn() ? findBestVideo() : null;
+    const reloading = Date.now() < reloadingUntil;
+    const v = (latencySec !== null || reloading) && settings.showLatency !== false && speedOn() ? findBestVideo() : null;
     if (!IS_TOP || !v) return clearLatency();
     if (!latencyEl) {
-      latencyEl = document.createElement('div');
+      latencyEl = document.createElement('button');
+      latencyEl.type = 'button';
       latencyEl.id = 'ultron-proj-latency';
-      latencyEl.title = 'Seconds behind the streamer';
+      latencyEl.title = 'Seconds behind the streamer. Click to reload the player.';
+      latencyEl.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        latencyEl.blur(); // so Space still pauses the video
+        if (Date.now() < reloadingUntil) return;
+        reloadingUntil = Date.now() + 12000;
+        latencySec = null;
+        window.postMessage({ type: 'ULTRON_PROJ_RELOAD' }, '*');
+        drawLatency();
+        setTimeout(drawLatency, 12100);
+      });
       latencyEl.append(document.createElement('i'), document.createElement('span'));
     }
     const header = chatHeader();
@@ -498,108 +512,114 @@
     }
     header?.classList.add('ultron-latency-header');
     latencyEl.classList.toggle('on-video', !header);
-    latencyEl.lastChild.textContent = `${latencySec.toFixed(1)}s`;
+    latencyEl.classList.toggle('reloading', latencySec === null);
+    latencyEl.lastChild.textContent = latencySec === null ? 'Reloading' : `${latencySec.toFixed(1)}s`;
     latencyEl.style.top = header ? '' : `${Math.max(0, r.top) + 12}px`;
     latencyEl.style.right = header ? '' : `${Math.max(0, document.documentElement.clientWidth - r.right) + 12}px`;
   }
   window.addEventListener('scroll', () => { if (latencyEl?.isConnected) drawLatency(); }, { capture: true, passive: true });
   window.addEventListener('resize', () => { if (latencyEl?.isConnected) drawLatency(); }, { passive: true });
 
-  // --- Video Speed Controller: Optional Corner Speed Pill (toggled by V) ---
-  function ensureSpeedPill() {
-    if (!IS_TOP) return null;
-    const host = document.fullscreenElement || document.body || document.documentElement;
-    if (!host) return null;
-    if (!speedPillEl) {
-      speedPillEl = document.createElement('div');
-      speedPillEl.id = 'ultron-proj-speed-pill';
-      speedPillEl.setAttribute('role', 'region');
-      speedPillEl.setAttribute('aria-label', 'Mega Stream speed');
+  // --- Speed box in the video's top left corner. Looks and works like the one in Video Speed Controller
+  // (MIT, Copyright (c) 2014 Ilya Grigorik, see THIRD_PARTY_LICENSES.md) ---
+  const SPEED_BOX_CSS = `
+    * { line-height: 1.8em; font-family: sans-serif; font-size: 13px; }
+    #box { position: absolute; top: 0; left: 0; margin: 10px 10px 10px 15px; padding: 4px; border-radius: 6px;
+      background: black; color: white; opacity: 0.3; cursor: default; white-space: nowrap; user-select: none; }
+    #box:hover > #speed { margin-right: 0.8em; }
+    #speed { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 2.8em;
+      height: 1.4em; font-size: 14px; text-align: center; vertical-align: middle; cursor: grab; touch-action: none; }
+    #speed:active, #box.dragging { cursor: grabbing; }
+    #buttons { display: none; vertical-align: middle; font-size: 14px; line-height: 14px; }
+    #box:hover #buttons, #box.dragging #buttons { display: inline-block; }
+    button { margin: 0 2px 2px; padding: 1px 5px 3px; border: 0; border-radius: 5px; background: white; color: black;
+      font: normal 14px/14px "Lucida Console", Monaco, monospace; cursor: pointer; transition: background 0.2s, color 0.2s; }
+    button.jump { opacity: 0.65; }
+    button:focus { outline: 0; }
+    button:hover, button:active { opacity: 1; background: #2196f3; color: white; }
+    button:active { font-weight: bold; }
+  `;
 
-      const btnDown = document.createElement('button');
-      btnDown.type = 'button';
-      btnDown.className = 'pb-pill-btn';
-      btnDown.textContent = '−';
-      btnDown.title = 'Slower (−0.10×)';
-      btnDown.addEventListener('click', (e) => {
-        e.stopPropagation();
-        setSpeed((Number(settings.playbackSpeed) || 1.0) - 0.1);
+  function ensureSpeedBox() {
+    if (speedBoxEl) return;
+    speedBoxEl = document.createElement('mega-stream-speed');
+    speedBoxEl.style.cssText = 'all:initial;position:fixed;z-index:2147483646;display:none;';
+    const root = speedBoxEl.attachShadow({ mode: 'open' });
+    const style = document.createElement('style');
+    style.textContent = SPEED_BOX_CSS;
+    const box = document.createElement('div');
+    box.id = 'box';
+    speedBoxValueEl = document.createElement('span');
+    speedBoxValueEl.id = 'speed';
+    const buttons = document.createElement('span');
+    buttons.id = 'buttons';
+    for (const [text, action, cls] of [['«', 'back', 'jump'], ['−', 'slower', ''], ['+', 'faster', ''], ['»', 'forward', 'jump']]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = text;
+      b.className = cls;
+      b.addEventListener('click', () => {
+        ACTIONS[action].run();
+        b.blur(); // so Space still pauses the video
       });
-
-      speedPillValueEl = document.createElement('button');
-      speedPillValueEl.type = 'button';
-      speedPillValueEl.className = 'pb-pill-rate';
-      speedPillValueEl.title = 'Reset to 1.00×';
-      speedPillValueEl.addEventListener('click', (e) => {
-        e.stopPropagation();
-        setSpeed(1.0);
-      });
-
-      const btnUp = document.createElement('button');
-      btnUp.type = 'button';
-      btnUp.className = 'pb-pill-btn';
-      btnUp.textContent = '+';
-      btnUp.title = 'Faster (+0.10×)';
-      btnUp.addEventListener('click', (e) => {
-        e.stopPropagation();
-        setSpeed((Number(settings.playbackSpeed) || 1.0) + 0.1);
-      });
-
-      const btnHide = document.createElement('button');
-      btnHide.type = 'button';
-      btnHide.className = 'pb-pill-btn pb-pill-close';
-      btnHide.textContent = '×';
-      btnHide.title = 'Hide Speed Pill';
-      btnHide.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleSpeedPill(false);
-      });
-
-      speedPillEl.append(btnDown, speedPillValueEl, btnUp, btnHide);
+      buttons.append(b);
     }
-    if (speedPillEl.parentNode !== host) {
-      try {
-        host.appendChild(speedPillEl);
-      } catch {
-        return null;
-      }
+    // Drag it by the number. Double click = normal speed, again = back.
+    speedBoxValueEl.addEventListener('pointerdown', (e) => {
+      const from = [e.clientX - (parseInt(box.style.left) || 0), e.clientY - (parseInt(box.style.top) || 0)];
+      speedBoxValueEl.setPointerCapture(e.pointerId);
+      box.classList.add('dragging');
+      const move = (m) => {
+        box.style.left = `${m.clientX - from[0]}px`;
+        box.style.top = `${m.clientY - from[1]}px`;
+      };
+      const stop = () => {
+        box.classList.remove('dragging');
+        speedBoxValueEl.removeEventListener('pointermove', move);
+      };
+      speedBoxValueEl.addEventListener('pointermove', move);
+      speedBoxValueEl.addEventListener('pointerup', stop, { once: true });
+      speedBoxValueEl.addEventListener('pointercancel', stop, { once: true });
+    });
+    speedBoxValueEl.addEventListener('dblclick', () => ACTIONS.normal.run());
+    box.append(speedBoxValueEl, buttons);
+    root.append(style, box);
+    // The site must not pause or go fullscreen when the box is clicked.
+    for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart']) {
+      speedBoxEl.addEventListener(t, (e) => e.stopPropagation());
     }
-    return speedPillEl;
   }
 
-  function updateSpeedPill() {
-    if (!IS_TOP) return;
-    const shouldShow = speedOn() && Boolean(settings.showSpeedPill) && Boolean(findBestVideo());
-    if (!shouldShow) {
-      if (speedPillEl) {
-        speedPillEl.classList.remove('visible');
-      }
+  function updateSpeedBox() {
+    const v = speedOn() && settings.showSpeedBox ? findBestVideo() : null;
+    const r = v?.getBoundingClientRect();
+    const host = document.fullscreenElement || document.body;
+    const show = r && r.width >= 200 && r.height >= 110 && r.top > -20 && r.top < innerHeight && v.readyState > 0
+      && !(v.loop && v.muted && !v.controls) && host && host.tagName !== 'VIDEO';
+    if (!show) {
+      if (speedBoxEl) speedBoxEl.style.display = 'none';
       return;
     }
-    const pill = ensureSpeedPill();
-    if (!pill || !speedPillValueEl) return;
-
-    const spd = Number(settings.playbackSpeed) || 1.0;
-    const isCatchingUp = liveCatchupState.active && Math.abs(spd - 1.0) <= 0.005;
-    pill.classList.toggle('catchup', isCatchingUp);
-    if (isCatchingUp) {
-      speedPillValueEl.textContent = `LIVE ${liveCatchupState.rate.toFixed(2)}×`;
-    } else {
-      speedPillValueEl.textContent = `${spd.toFixed(2)}×`;
-    }
-    pill.classList.add('visible');
+    ensureSpeedBox();
+    if (speedBoxEl.parentNode !== host) host.append(speedBoxEl);
+    const s = speedBoxEl.style;
+    const top = `${Math.max(0, r.top) + (/(^|\.)netflix\.com$/.test(location.hostname) ? 85 : 0)}px`; // below Netflix's back arrow
+    if (s.top !== top) s.top = top;
+    if (s.left !== `${Math.max(0, r.left)}px`) s.left = `${Math.max(0, r.left)}px`;
+    if (s.display !== 'block') s.display = 'block';
+    const text = v.playbackRate.toFixed(2);
+    if (speedBoxValueEl.textContent !== text) speedBoxValueEl.textContent = text;
   }
+  document.addEventListener('ratechange', () => updateSpeedBox(), true);
+  document.addEventListener('fullscreenchange', () => setTimeout(updateSpeedBox, 100));
+  window.addEventListener('scroll', () => { if (speedBoxEl) updateSpeedBox(); }, { capture: true, passive: true });
+  window.addEventListener('resize', () => { if (speedBoxEl) updateSpeedBox(); }, { passive: true });
+  setInterval(updateSpeedBox, 1000);
 
-  function toggleSpeedPill(nextVal) {
-    const val = typeof nextVal === 'boolean' ? nextVal : !settings.showSpeedPill;
-    settings.showSpeedPill = val;
-    safeStorageSet({ showSpeedPill: val });
-    updateSpeedPill();
-    const badge = isMonitor3 ? 'M3' : 'DESK';
-    const q = telemetryCache?.height ? `${telemetryCache.height}p` : 'HD';
-    const spd = (Number(settings.playbackSpeed) || 1.0).toFixed(2);
-    const presetLabel = PRESETS[settings.enhancerPreset]?.label || settings.enhancerPreset;
-    showOsd(`Speed Pill ${val ? 'ON' : 'OFF'} • ${badge} • ${q} • ${spd}× • ${presetLabel}`, 2400);
+  function toggleSpeedBox() {
+    settings.showSpeedBox = !settings.showSpeedBox;
+    safeStorageSet({ showSpeedBox: settings.showSpeedBox });
+    updateSpeedBox();
   }
 
   function setSpeed(newSpeed, persist = true) {
@@ -613,8 +633,8 @@
       safeStorageSet({ playbackSpeed: clamped });
     }
     window.postMessage({ type: 'ULTRON_PROJ_SET_SPEED', speed: clamped }, '*');
-    updateSpeedPill();
-    showOsd(`Speed ${clamped.toFixed(2)}×`);
+    updateSpeedBox();
+    if (speedBoxEl?.style.display !== 'block') showOsd(`Speed ${clamped.toFixed(2)}×`); // the box already shows it
     return clamped;
   }
 
@@ -633,10 +653,15 @@
   }
 
   const curSpeed = () => Number(settings.playbackSpeed) || 1.0;
+  // While a live stream catches up, + and - start from the speed you see.
+  const shownSpeed = () => {
+    const rate = liveCatchupState.active && Math.abs(curSpeed() - 1) <= 0.005 ? findBestVideo()?.playbackRate : 0;
+    return rate ? Math.round(rate * 10) / 10 : curSpeed();
+  };
 
   const ACTIONS = {
-    slower: { hold: true, run: () => setSpeed(curSpeed() - 0.1) },
-    faster: { hold: true, run: () => setSpeed(curSpeed() + 0.1) },
+    slower: { hold: true, run: () => setSpeed(shownSpeed() - 0.1) },
+    faster: { hold: true, run: () => setSpeed(shownSpeed() + 0.1) },
     back: { hold: true, run: () => seekBy(-10) },
     forward: { hold: true, run: () => seekBy(10) },
     normal: {
@@ -657,7 +682,7 @@
         setSpeed(Math.abs(curSpeed() - fast) < 0.05 ? 1.0 : fast);
       }
     },
-    badge: { run: () => toggleSpeedPill() },
+    badge: { run: () => toggleSpeedBox() },
     windowed: { cinema: true, run: () => toggleWindowedFullscreen() },
     fullscreen: { cinema: true, run: () => toggleCinemaFullscreen() },
     dimmer: {
@@ -725,7 +750,7 @@
       if (IS_TOP) {
         drawLatency();
         if (osdEl) ensureOsd();
-        updateSpeedPill();
+        updateSpeedBox();
       }
     });
   }
@@ -749,7 +774,7 @@
             rate: telemetryCache.playbackRate || 1.0,
             lagSec: telemetryCache.liveLagSec || 0
           };
-          if (IS_TOP) updateSpeedPill();
+          updateSpeedBox();
         }
         resolve(event.data.telemetry);
       }
@@ -769,11 +794,12 @@
         if (IS_TOP && settings.rememberSpeed) {
           safeStorageSet({ playbackSpeed: clamped });
         }
-        if (IS_TOP) updateSpeedPill();
+        updateSpeedBox();
       }
     } else if (event.data.type === 'ULTRON_PROJ_LATENCY') {
       const sec = event.data.sec;
       latencySec = typeof sec === 'number' && Number.isFinite(sec) ? sec : null;
+      if (latencySec !== null) reloadingUntil = 0;
       drawLatency();
     } else if (event.data.type === 'ULTRON_PROJ_OVERLOAD') {
       overloaded = Boolean(event.data.on);
@@ -785,7 +811,7 @@
         rate: Number(event.data.rate) || 1.0,
         lagSec: Number(event.data.lagSec) || 0
       };
-      if (IS_TOP) updateSpeedPill();
+      updateSpeedBox();
     }
   });
 

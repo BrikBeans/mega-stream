@@ -99,77 +99,6 @@ html.ultron-proj-hide-cursor * {
   transform: translateY(0);
 }
 
-/* Sleek Optional Corner Speed Pill (Video Speed Controller fusion, toggled by V) */
-#ultron-proj-speed-pill {
-  position: fixed;
-  top: 14px;
-  left: 14px;
-  z-index: 2147483647;
-  display: none;
-  align-items: center;
-  gap: 2px;
-  padding: 3px 6px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.78);
-  color: #f8fafc;
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  font-family: "Segoe UI", Roboto, system-ui, sans-serif;
-  font-size: 11.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
-  opacity: 0.38;
-  transition: opacity 160ms ease, background 160ms ease, border-color 160ms ease;
-  user-select: none;
-}
-
-#ultron-proj-speed-pill.visible {
-  display: inline-flex;
-}
-
-#ultron-proj-speed-pill:hover {
-  opacity: 0.96;
-  background: rgba(15, 23, 42, 0.92);
-}
-
-#ultron-proj-speed-pill.catchup {
-  border-color: rgba(52, 211, 153, 0.55);
-  color: #6ee7b7;
-  opacity: 0.72;
-}
-
-#ultron-proj-speed-pill .pb-pill-rate,
-#ultron-proj-speed-pill .pb-pill-btn {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  line-height: 1;
-  padding: 3px 5px;
-  border-radius: 999px;
-  transition: background 120ms ease;
-}
-
-#ultron-proj-speed-pill .pb-pill-btn {
-  display: none;
-  font-size: 13px;
-  padding: 2px 5px;
-}
-
-#ultron-proj-speed-pill:hover .pb-pill-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-#ultron-proj-speed-pill .pb-pill-rate:hover,
-#ultron-proj-speed-pill .pb-pill-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
-}
-
 /* Live delay badge: square red pixel + seconds, next to the chat title */
 #ultron-proj-latency {
   display: inline-flex;
@@ -185,7 +114,20 @@ html.ultron-proj-hide-cursor * {
   font: 650 12px/15px Inter, "Segoe UI", Roboto, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  pointer-events: none;
+  cursor: pointer;
+}
+
+#ultron-proj-latency:hover {
+  border-color: #5eeabe;
+  background: #11553f;
+}
+
+#ultron-proj-latency.reloading > i {
+  animation: ultron-latency-blink 0.6s steps(2, jump-none) infinite;
+}
+
+@keyframes ultron-latency-blink {
+  to { opacity: 0.2; }
 }
 
 #ultron-proj-latency > i {

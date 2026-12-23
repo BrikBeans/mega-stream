@@ -1,44 +1,46 @@
 # Chrome Web Store: copy and paste
 
-**Name:** Mega Stream
+**Name:** Mega Stream for Kick, Twitch & YouTube
 **Category:** Entertainment
 **Language:** English
 
 ## Description
 ```
-Best quality, live delay, speed keys and a sharper picture for Kick, Twitch and YouTube. Works especially well with Kick. No account, no ads, no tracking.
+Force 1080p60 / Source video quality, reduce live stream latency, see real-time delay next to chat, reload stuck players without refreshing chat, control HTML5 video speed up to 4x, and sharpen streams on Kick, Twitch, and YouTube. Works especially well with Kick. Free, no account, no ads, no tracking.
 
-Works especially well with Kick
-- Best quality from the start. In tests without a Kick account, Auto stayed at 720p on streams that had 1080p60. With an account you may already get more. Either way, Mega Stream picks the best quality for you.
+Works especially well with Kick (Kick enhancer & low latency)
+- Best quality from the start (force 1080p60 / Source). In tests without a Kick account, Auto stayed at 720p on streams that had 1080p60. With an account you may already get more. Either way, Mega Stream picks the highest quality for you automatically.
 - You stay in charge. Pick a quality yourself in Kick's menu and it is left alone until the next stream.
 - Handles bad internet. Three stalls in a minute and it drops one quality step, then tries the better one again later.
-- Live delay next to the chat title. A small badge with the seconds you are behind the streamer, taken from Kick's own player.
-- Smooth motion. Kick is never sped up to catch up, because that makes 60 fps look uneven. If you fall more than 12 seconds behind, it makes one jump forward instead, unless you rewound on purpose.
+- Live delay counter next to the chat title. A clean badge with the seconds you are behind the streamer, taken from Kick's own player.
+- One-click player reload. Click the delay badge to restart the stream at live while keeping the page and chat untouched. On YouTube it jumps to live.
+- Stay close to live (automatic low-latency catch-up). Smoothly tapers playback speed up to 1.2x when you fall behind and eases cleanly back to 1.0x near live. It backs off when too little video is loaded, and leaves you alone if you rewind.
 
-Twitch and YouTube
-- Best quality. Twitch goes to Source. YouTube goes up to 1440p on a normal screen, and up to 4K in big-screen mode (you choose the limit).
-- Live delay. Next to the Twitch chat title, or in the corner of a YouTube live video.
-- Gentle catch-up in big-screen mode. 1.06x when you are more than 8 seconds behind, back to normal at 4.
+Twitch and YouTube (Source quality, AV1 fix & latency)
+- Best quality automatically. Locks Twitch to Source (1080p60) and YouTube up to 1440p on desk monitors or 4K (2160p) in big-screen mode (you choose the cap).
+- Live delay. Shown next to the Twitch chat title or on the video on YouTube Live. Twitch already speeds up a little by itself, so there Mega Stream only skips ahead when you are more than 10 seconds behind.
+- Smooth YouTube playback (AV1 blocker). Blocks CPU-heavy AV1 on YouTube so GPUs without AV1 hardware decode get smooth VP9/H.264 with fewer dropped frames.
 
-Speed keys on sites with a normal web video player
-- S is slower and D is faster, from 0.25x to 4x. They never fire while you type.
-- Nine more keys are off until you turn them on: normal speed, 1.8x, back and forward 10 seconds, a speed badge, fill the window, fullscreen, dim the page and picture filter. Any key can be changed.
-- Your speed is remembered, and put back when a site resets it.
+Video speed controller hotkeys (any HTML5 video player)
+- Speed box on the video. The current speed sits in the top left corner. Hover for « − + », drag it anywhere, double click for normal speed. It looks and works like the one in Video Speed Controller.
+- S is slower and D is faster, from 0.25x to 4x, with zero interference while typing in chat or forms.
+- Nine more optional shortcuts you can turn on and remap in the popup: reset speed (1x), quick jump to 1.8x, rewind/forward 10 seconds, show or hide the speed box, windowed fullscreen, cinema fullscreen, ambient dimmer, and picture filter.
+- Speed lock remembers your speed and restores it if a site or ad resets playbackRate.
 
-Sharper picture
-- Stream Enhancer adds light sharpening and a little color on Kick, Twitch and YouTube.
-- It switches itself off when the browser isn't using your graphics card, or when too many frames are dropped. If frames keep dropping, quality goes down one step.
+Stream Enhancer (sharper picture & auto overload guard)
+- Adds crisp sharpening and subtle color clarity on Kick, Twitch, and YouTube.
+- Automatically pauses if hardware acceleration is off or if dropped frames spike, and steps quality down if frames keep dropping.
 
-Big-screen mode (projector or TV)
-- Turns on by itself when the browser window is on a screen placed above your main one, or set it to Always on.
-- Adds picture presets (including one for gray projector screens), sliders, a page dimmer, fill-the-window and a mouse that hides in fullscreen.
+Big-screen mode (projector, ALR screen & TV)
+- Activates automatically on an overhead screen, or anytime via Always on.
+- Includes picture presets (Gray ALR projector screen, Cinema Warm, Vivid, Crisp), contrast/brightness/saturation/shadow-lift/sharpness sliders, ambient background dimmer, windowed fullscreen, and fullscreen cursor auto-hide.
 
 GOOD TO KNOW
 - It can't raise the quality of Netflix, Disney+ or Prime Video.
 - On YouTube it turns down AV1 video, because many graphics cards can't play it smoothly. Setting Mega Stream to Off stops this from the next page load.
 - Refresh streams that were already open after installing.
 
-Inspired by Video Speed Controller, FastStream and Enhancer (showing the live delay by the chat was Enhancer's idea). The code is separate. Full credits are on the GitHub page.
+Inspired by Video Speed Controller, FastStream and Enhancer (showing the live delay by the chat was Enhancer's idea). The speed box follows Video Speed Controller (MIT licence). Full credits are on the GitHub page.
 Not made, approved or sponsored by Kick, Twitch, YouTube or Amazon.
 ```
 

@@ -18,7 +18,7 @@ const DEFAULT_SETTINGS = {
   playbackSpeed: 1.0,
   fastSpeed: 1.8,
   rememberSpeed: true,
-  showSpeedPill: false,
+  showSpeedBox: true,
   showOsd: true,
   hotkeys: { slower: 's', faster: 'd' },
   showLatency: true
@@ -86,7 +86,7 @@ function renderControls() {
   if ($('autoHideCursor')) $('autoHideCursor').checked = Boolean(currentSettings.autoHideCursor);
   if ($('enhancerEnabled')) $('enhancerEnabled').checked = Boolean(currentSettings.enhancerEnabled);
   if ($('streamEnhancer')) $('streamEnhancer').checked = Boolean(currentSettings.streamEnhancer);
-  if ($('showSpeedPill')) $('showSpeedPill').checked = Boolean(currentSettings.showSpeedPill);
+  if ($('showSpeedBox')) $('showSpeedBox').checked = Boolean(currentSettings.showSpeedBox);
   if ($('showLatency')) $('showLatency').checked = currentSettings.showLatency !== false;
   if ($('rememberSpeed')) $('rememberSpeed').checked = Boolean(currentSettings.rememberSpeed);
 
@@ -291,7 +291,18 @@ async function init() {
     renderHotkeys();
   });
   chrome.runtime.sendMessage({ type: 'ULTRON_HAS_GPU' })
-    .then((r) => { if (r?.ok && !r.gpu && $('gpuNote')) $('gpuNote').hidden = false; })
+    .then(async (r) => {
+      if (r?.ok) {
+        if (!r.gpu && $('gpuNote')) $('gpuNote').hidden = false;
+        return;
+      }
+      // No answer = the browser kept an older background script after an update. Reload once per version to replace it.
+      const { version } = chrome.runtime.getManifest();
+      const { repairedFor } = await chrome.storage.local.get('repairedFor');
+      if (repairedFor === version) return;
+      await chrome.storage.local.set({ repairedFor: version });
+      chrome.runtime.reload();
+    })
     .catch(() => {});
   await queryTabAndWindow();
 
@@ -334,7 +345,7 @@ async function init() {
     'autoHideCursor',
     'enhancerEnabled',
     'streamEnhancer',
-    'showSpeedPill',
+    'showSpeedBox',
     'showLatency',
     'rememberSpeed'
   ];

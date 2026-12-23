@@ -1,10 +1,12 @@
 <img src="icons/icon128.png" width="96" alt="Mega Stream logo">
 
-# Mega Stream
+# Mega Stream: Kick, Twitch and YouTube extension
 
-Best quality, live delay, speed keys and a sharper picture for **Kick**, **Twitch** and **YouTube**. Works especially well with Kick.
+A free browser extension that forces the best video quality, shows stream latency, speeds up video, reloads a stuck player and sharpens the picture on **Kick**, **Twitch** and **YouTube**. Works especially well with Kick.
 
-For Brave, Chrome and other Chromium browsers. No account, no ads, no tracking.
+For Brave, Chrome, Edge, Opera and other Chromium browsers. No account, no ads, no tracking.
+
+**[Download the latest version](https://github.com/BrikBeans/mega-stream/releases/latest)**
 
 ![Mega Stream](store/screenshot-1.png)
 
@@ -15,16 +17,17 @@ For Brave, Chrome and other Chromium browsers. No account, no ads, no tracking.
 - **You stay in charge.** Pick a quality yourself in Kick's menu and it is left alone until the next stream.
 - **Handles bad internet.** Three stalls in a minute and it drops one quality step, then tries the better one again later.
 - **Live delay next to the chat title.** A small badge next to the chat title with the seconds you are behind the streamer, taken from Kick's own player.
-- **Smooth motion.** Kick is never sped up to catch up, because that makes 60 fps look uneven. If you fall more than 12 seconds behind, it makes one jump forward instead, unless you rewound on purpose.
+- **Click the badge to reload the player.** The stream starts again at live, and the page and chat stay as they are. On YouTube it jumps to live instead.
+- **Stay close to live (low latency catch-up).** If a Kick stream falls behind, Mega Stream gently speeds playback up (tapered up to 1.2x based on how far behind you are) and eases smoothly back to 1.0x as you reach live. It slows down again when too little video is loaded, and leaves you alone if you rewind on purpose.
 
 ### Twitch and YouTube
-- **Best quality.** Twitch goes to Source. YouTube goes up to 1440p on a normal screen, and up to 4K in big-screen mode (you choose the limit).
-- **Live delay.** Next to the Twitch chat title, or in the corner of a YouTube live video.
-- **Gentle catch-up in big-screen mode.** 1.06x when you are more than 8 seconds behind, back to normal at 4.
+- **Best quality.** Twitch goes to Source (1080p60). YouTube goes up to 1440p on a normal screen, and up to 4K in big-screen mode (you choose the limit).
+- **Live delay.** Shown next to the Twitch chat title, or on the video on YouTube Live. Twitch already speeds up a little by itself, so there Mega Stream only skips ahead when you are more than 10 seconds behind. YouTube Live gets a gentle 1.06x catch-up in big-screen mode.
 
 ### Speed keys on sites with a normal web video player
+- **Speed box on the video.** The current speed sits in the top left corner. Hover for **« − + »**, drag it anywhere, double click for normal speed. It looks and works like the one in Video Speed Controller.
 - **S** is slower and **D** is faster, from 0.25x to 4x. They never fire while you type.
-- Nine more keys are off until you turn them on: normal speed, 1.8x, back and forward 10 seconds, a speed badge, fill the window, fullscreen, dim the page and picture filter. Any key can be changed.
+- Nine more keys are off until you turn them on: normal speed, 1.8x, back and forward 10 seconds, show or hide the speed box, fill the window, fullscreen, dim the page and picture filter. Any key can be changed.
 - Your speed is remembered, and put back when a site resets it.
 
 ### Sharper picture
@@ -41,8 +44,25 @@ For Brave, Chrome and other Chromium browsers. No account, no ads, no tracking.
 - Kick, Twitch and YouTube change their players often, so a feature can break until it is updated.
 - It doesn't run on Google Meet or Microsoft Teams.
 
+## What people use it for
+**How do I force 1080p60 / Source quality on Kick or Twitch?** Install Mega Stream. "Always best quality" is on from the start and picks 1080p60 / Source when the stream has it.
+
+**How do I reduce Kick or Twitch stream latency / delay?** Turn on "Stay close to live" (on by default). On Kick it speeds playback up by up to 1.2x and eases back to normal near live. On Twitch it skips ahead when you are far behind. You can also click the live delay badge to reload the player without refreshing chat.
+
+**How do I see stream delay (latency) on Kick, Twitch or YouTube Live?** The live latency counter shows next to the chat title on Kick and Twitch, or in the corner of YouTube Live video.
+
+**How do I fix a stuck, buffering, frozen or delayed stream without refreshing the page?** Click the delay badge next to chat. Only the video player reloads. The page and chat stay open.
+
+**How do I speed up video past 2x, or control HTML5 video speed with the keyboard?** Press **D** for faster and **S** for slower, from 0.25x up to 4x, on YouTube, Twitch, Kick, and any standard web video player (like Video Speed Controller).
+
+**How do I make Kick, Twitch and YouTube streams look sharper?** Stream Enhancer sharpens video and boosts clarity on Kick, Twitch, and YouTube whenever your browser uses graphics acceleration.
+
+**Why does YouTube lag, stutter or drop frames on AMD / older GPUs?** One common cause is AV1 video decoding on CPU. Mega Stream blocks AV1 on YouTube so you get smooth hardware-decoded VP9 or H.264 instead.
+
+**How do I watch streams on a projector, ALR screen or TV?** Big-screen mode activates automatically on an overhead projector screen (or via Always on) with Gray ALR / Cinema Warm / Vivid picture presets, shadow lift, ambient dimmer, windowed fullscreen, and fullscreen cursor auto-hide.
+
 ## Fair questions
-**Is this a copy of other extensions?** The ideas came from three extensions, credited below. The code is separate. See [CREDITS.md](CREDITS.md) for how that was checked and what the check can't show.
+**Is this a copy of other extensions?** The ideas came from three extensions, credited below. The speed box is a deliberate match of the one in Video Speed Controller, whose MIT licence allows that. The rest of the code is separate. See [CREDITS.md](CREDITS.md).
 
 **Didn't Enhancer already show the delay by the chat?** Yes, and that is where the idea came from. Version 1.6.0 looked too much like it, so 1.6.1 has its own design: a badge next to the chat title, which stays visible.
 

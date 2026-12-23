@@ -20,7 +20,7 @@ export const DEFAULT_SETTINGS = {
   playbackSpeed: 1.0,
   fastSpeed: 1.8,
   rememberSpeed: true,
-  showSpeedPill: false,
+  showSpeedBox: true,
   showOsd: true,
   hotkeys: { slower: 's', faster: 'd' },
   showLatency: true

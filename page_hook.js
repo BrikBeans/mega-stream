@@ -16,12 +16,15 @@
   const LIVE_DRIFT_STOP_SEC = 4;
   const LIVE_CATCHUP_RATE = 1.06;
   const LIVE_DVR_MAX_LAG_SEC = 45.0;
-  // Kick never gets the 1.06x speed-up: it turns 60fps into 63.6fps, which looks uneven on screen, and a
-  // normal 5s buffer kept it running for a minute or more (measured 2026-12-22). Playback stays at 1.0x.
-  // Only after a long freeze (12s+ behind) do we jump once inside what's already loaded.
-  const KICK_JUMP_SEC = 12.0;
-  const KICK_JUMP_KEEP_SEC = 4.0;
-  let lastKickJumpAt = 0;
+  // Kick and Twitch: stay close to live. Faster (never above 1.2x) while the real delay is over STAY_START_SEC and
+  // there is loaded video to spare, back to 1x at STAY_TARGET_SEC. Very far behind: skip, or start the stream again.
+  const STAY_START_SEC = 3;
+  const STAY_TARGET_SEC = 2;
+  const STAY_SKIP_SEC = 10;
+  const STAY_RELOAD_SEC = 8;
+  const stay = { video: null, starved: 0, holdUntil: 0, lastSkip: 0, lastReload: 0, spare: 1 };
+  // Tapers with the delay: 7s or more = 1.2x, 4.5s = 1.1x, 3s = 1.04x, then exactly 1x at the target.
+  const stayRate = (sec) => 1 + Math.round(Math.min(0.2, Math.max(0.01, (sec - STAY_TARGET_SEC) * 0.04)) * 100) / 100;
 
   // on(): speed + quality lock run on Monitor 3 (active) AND in main-monitor lite mode.
   // Preload stays Monitor-3-only (state.active); live catch-up too, except on Kick (catchupOn).
@@ -60,6 +63,7 @@
 
   // Live latency catch-up state
   let latencyCatchupActive = false;
+  let catchupRate = LIVE_CATCHUP_RATE;
   let lastLiveLagSec = 0;
   let lastVideoIsLive = false;
 
@@ -80,9 +84,9 @@
     return isYouTube() || isTwitch() || isKick();
   }
 
-  // Live catch-up runs on Monitor 3, and on every screen for Kick.
+  // Live catch-up runs on the big screen, and on every screen for Kick and Twitch.
   function catchupOn() {
-    return Boolean(state.active || (state.lite && isKick()));
+    return Boolean(state.active || (state.lite && (isKick() || isTwitch())));
   }
 
   // --- AV1 block (YouTube only) ---
@@ -456,6 +460,8 @@
           if (fn === 'load') {
             p.qualities = [];
             resetKickStream(p);
+            p.loadArgs = msg.args;
+            p.manualArgs = null;
             kickRewound = false;
           } else if (fn === 'delete') {
             kickPlayers.delete(workerNo + ':' + msg.id);
@@ -464,6 +470,7 @@
           } else if (fn === 'setQuality' || (fn === 'setAutoQualityMode' && msg.args?.[0] === true)) {
             if (clicked && p.playedOnce) {
               p.manual = true; // picked by hand in Kick's own menu
+              p.manualArgs = fn === 'setQuality' ? msg.args : null;
               p.locked = '';
             } else if (p.locked && !p.manual) {
               return undefined; // Kick trying to undo the lock by itself
@@ -484,6 +491,10 @@
             .filter((q) => q && q.height && q.name !== 'auto')
             .sort((a, b) => b.height - a.height || (b.bitrate || 0) - (a.bitrate || 0));
           p.locked = '';
+          if (p.manual && p.manualArgs) { // our own reload: keep the quality picked by hand
+            p.send('setAutoQualityMode', [false]);
+            p.send('setQuality', p.manualArgs);
+          }
           applyKickLock(p);
         } else if (d.type === 12 && d.arg?.key === 'liveLatency') {
           Object.assign(get(d.id), { latency: Number(d.arg.value), latencyAt: Date.now() });
@@ -511,6 +522,9 @@
         return w;
       }
     });
+  }
+
+  if (isKick() || isTwitch()) {
     document.addEventListener('pointerdown', (e) => { if (e.isTrusted) lastTrustedClickAt = performance.now(); }, true);
     window.addEventListener('keydown', (e) => {
       // Typing in chat isn't a player choice.
@@ -518,16 +532,23 @@
         lastTrustedClickAt = performance.now();
       }
     }, true);
-    // Rewound by hand: don't speed up to "catch up" with live. Jumping forward again clears it.
-    let lastKickTime = 0;
+    // Rewound by hand: leave it there. Jumping forward again clears it.
+    let lastTime = 0;
     document.addEventListener('timeupdate', (e) => {
-      if (e.target?.id === 'video-player' && !e.target.seeking) lastKickTime = e.target.currentTime;
+      if (e.target === pickPrimaryVideo() && !e.target.seeking) lastTime = e.target.currentTime;
     }, true);
     document.addEventListener('seeking', (e) => {
-      if (e.target?.id !== 'video-player' || performance.now() - lastTrustedClickAt > KICK_CLICK_MS) return;
-      const jump = e.target.currentTime - lastKickTime;
+      if (e.target !== pickPrimaryVideo() || performance.now() - lastTrustedClickAt > KICK_CLICK_MS) return;
+      const jump = e.target.currentTime - lastTime;
       if (jump < -3) kickRewound = true;
       else if (jump > 3) kickRewound = false;
+    }, true);
+    // Loading while we catch up = we cut it too close: keep more loaded and take a break.
+    document.addEventListener('waiting', (e) => {
+      if (e.target !== stay.video || !latencyCatchupActive) return;
+      stay.spare = Math.min(4, stay.spare + 0.7);
+      stay.holdUntil = Date.now() + 8000;
+      disarmLatencyCatchup(e.target, true);
     }, true);
   }
 
@@ -602,7 +623,7 @@
         document.querySelector('[data-a-target="player-live-indicator"], .live-indicator-container')
       );
       const isLive = video.duration === Infinity || video.duration > 604800 || hasLiveBadge;
-      return { isLive, liveLagSec: isLive ? bufferedAhead : 0, bufferedAhead, dvrRewound: false };
+      return { isLive, liveLagSec: isLive ? bufferedAhead : 0, bufferedAhead, dvrRewound: kickRewound };
     }
 
     if (isKick()) {
@@ -647,6 +668,116 @@
     return Number.isFinite(sec) && sec > 0 && sec < 86400 ? Number(sec.toFixed(1)) : null;
   }
 
+  // --- Click on the delay badge: start the stream again at live, without reloading the page or the chat ---
+  function jumpToLive(v) {
+    const end = v?.buffered?.length ? v.buffered.end(v.buffered.length - 1) : 0;
+    if (end - v?.currentTime > 1.5) v.currentTime = end - 1;
+    v?.play?.().catch(() => {});
+  }
+
+  function linkStillGood(url) {
+    // Kick's stream link carries its own end time (about 10 minutes). After that a reload needs a new one.
+    try {
+      const part = new URL(url).searchParams.get('token').split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      return JSON.parse(atob(part)).exp * 1000 > Date.now() + 30000;
+    } catch {
+      return false;
+    }
+  }
+
+  // A new link for the same channel, from Kick itself. Anything unexpected = null.
+  async function freshKickLink(oldUrl) {
+    try {
+      const slug = location.pathname.split('/')[1];
+      const res = await fetch(`/api/v2/channels/${encodeURIComponent(slug)}/playback-url`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(5000) });
+      const link = new URL((await res.json()).data);
+      const same = link.protocol === 'https:' && link.hostname.endsWith('.live-video.net') && link.pathname === new URL(oldUrl).pathname;
+      return same ? link.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function reloadPlayer() {
+    const v = pickPrimaryVideo();
+    disarmLatencyCatchup(v, true);
+    try {
+      if (isKick()) {
+        const p = [...kickPlayers.values()].filter((q) => q.loadArgs).pop();
+        if (!p) return jumpToLive(v);
+        const before = p.loadArgs;
+        if (!linkStillGood(before[0])) {
+          const link = await freshKickLink(before[0]);
+          if (p.loadArgs !== before) return; // switched channel meanwhile
+          if (!link) return jumpToLive(v);
+          p.loadArgs = [link, ...before.slice(1)];
+        }
+        const { manual } = p;
+        resetKickStream(p);
+        Object.assign(p, { manual, qualities: [], latencyAt: 0 });
+        kickRewound = false;
+        p.send('load', p.loadArgs);
+        p.send('playIntent', []);
+        p.send('play', []);
+      } else if (isTwitch()) {
+        realLatency(v); // finds the player
+        const path = twitchPlayer?.getPath?.();
+        if (!path || typeof twitchPlayer.load !== 'function') return jumpToLive(v);
+        twitchPlayer.load(path);
+        twitchPlayer.play?.();
+        twitchLockCooldownUntil = 0;
+      } else if (isYouTube()) {
+        const player = document.getElementById('movie_player');
+        if (typeof player?.seekToLiveHead === 'function') player.seekToLiveHead();
+        else jumpToLive(v);
+        player?.playVideo?.();
+      }
+    } catch {
+      jumpToLive(v);
+    }
+  }
+
+  function stayLive(v, ahead) {
+    const now = Date.now();
+    const sec = realLatency(v);
+    if (stay.video !== v) Object.assign(stay, { video: v, starved: 0, holdUntil: now + 3000, spare: 1 });
+    // The player reports its delay only now and then. What is loaded is always current, so never trust more than that + 1s.
+    const left = sec === null ? 0 : Math.min(sec, ahead + 1);
+    const enough = latencyCatchupActive ? ahead > stay.spare : ahead > stay.spare + 0.6;
+    if (sec === null || v.seeking || now < stay.holdUntil || !enough || left <= STAY_TARGET_SEC) {
+      disarmLatencyCatchup(v, true);
+      if (sec === null || sec < STAY_RELOAD_SEC || enough) stay.starved = 0;
+      else if (!stay.starved) stay.starved = now;
+      else if (now - stay.starved > 12000 && now - stay.lastReload > 180000) {
+        // Far behind with nothing loaded to speed through: start the stream again at live.
+        stay.starved = 0;
+        stay.lastReload = now;
+        stay.holdUntil = now + 8000;
+        reloadPlayer();
+      }
+      return;
+    }
+    stay.starved = 0;
+    if (sec > STAY_SKIP_SEC && ahead > 6 && now - stay.lastSkip > 60000) {
+      stay.holdUntil = now + 3000;
+      stay.lastSkip = now;
+      try { v.currentTime += Math.min(sec - 4, ahead - 3); } catch {}
+      return;
+    }
+    if (isTwitch()) return; // Twitch speeds up by itself (1.03x) and overrides any other speed
+    if (!latencyCatchupActive && left < STAY_START_SEC) return;
+    const rate = stayRate(left);
+    if (!latencyCatchupActive || Math.abs(rate - catchupRate) > 0.005) {
+      const starting = !latencyCatchupActive;
+      latencyCatchupActive = true;
+      catchupRate = rate;
+      writePlaybackRate(v, rate);
+      if (starting) notifyCatchupState(true, rate, sec);
+    } else if (Math.abs(v.playbackRate - catchupRate) > 0.005) {
+      writePlaybackRate(v, catchupRate);
+    }
+  }
+
   function runLiveLatencyCatchup() {
     const v = pickPrimaryVideo();
     if (!catchupOn() || !state.liveLatencyCatchup || hasCustomSpeed()) {
@@ -671,25 +802,21 @@
       return;
     }
 
-    if (isKick()) {
-      if (info.liveLagSec > KICK_JUMP_SEC && Date.now() - lastKickJumpAt > 60000) {
-        lastKickJumpAt = Date.now();
-        try {
-          v.currentTime += info.liveLagSec - KICK_JUMP_KEEP_SEC;
-        } catch {}
-      }
+    if (isKick() || isTwitch()) {
+      stayLive(v, info.bufferedAhead);
       return;
     }
 
     if (!latencyCatchupActive && info.liveLagSec > LIVE_DRIFT_START_SEC) {
       latencyCatchupActive = true;
-      writePlaybackRate(v, LIVE_CATCHUP_RATE);
-      notifyCatchupState(true, LIVE_CATCHUP_RATE, info.liveLagSec);
+      catchupRate = LIVE_CATCHUP_RATE;
+      writePlaybackRate(v, catchupRate);
+      notifyCatchupState(true, catchupRate, info.liveLagSec);
     } else if (latencyCatchupActive) {
       if (info.liveLagSec <= LIVE_DRIFT_STOP_SEC) {
         disarmLatencyCatchup(v, true);
-      } else if (Math.abs((v.playbackRate || 1.0) - LIVE_CATCHUP_RATE) > 0.005) {
-        writePlaybackRate(v, LIVE_CATCHUP_RATE);
+      } else if (Math.abs((v.playbackRate || 1.0) - catchupRate) > 0.005) {
+        writePlaybackRate(v, catchupRate);
       }
     }
   }
@@ -760,11 +887,11 @@
     }
 
     // Keep live catch-up rate stable if the player resets it mid-catch-up.
-    if (latencyCatchupActive && !hasCustomSpeed() && Math.abs(actualRate - LIVE_CATCHUP_RATE) > 0.01) {
+    if (latencyCatchupActive && !hasCustomSpeed() && Math.abs(actualRate - catchupRate) > 0.01) {
       if (canFightBackNow()) {
         setTimeout(() => {
           if (catchupOn() && latencyCatchupActive && !hasCustomSpeed()) {
-            writePlaybackRate(video, LIVE_CATCHUP_RATE);
+            writePlaybackRate(video, catchupRate);
           }
         }, 25);
       }
@@ -903,17 +1030,31 @@
         latencyCatchupActive = false;
         notifyCatchupState(false, clamped, lastLiveLagSec);
       }
+      if (!hasCustomSpeed()) { // picked 1.00 by hand: leave it there for a minute before catching up again
+        disarmLatencyCatchup(null, true);
+        stay.holdUntil = Date.now() + 60000;
+      }
       applyPlaybackSpeed(clamped, true);
     } else if (msg.type === 'ULTRON_PROJ_SEEK') {
       const v = pickPrimaryVideo();
       const delta = Number(msg.delta);
-      if (v && Number.isFinite(delta)) {
+      if (/(^|\.)netflix\.com$/.test(location.hostname)) {
+        // Netflix stops with an error when the video itself is moved, so ask its own player.
+        try {
+          const api = window.netflix.appContext.state.playerApp.getAPI().videoPlayer;
+          const ids = api.getAllPlayerSessionIds();
+          const player = api.getVideoPlayerBySessionId(ids.find((id) => String(id).startsWith('watch')) || ids[0]);
+          if (Number.isFinite(delta)) player.seek(Math.max(0, player.getCurrentTime() + delta * 1000));
+        } catch {}
+      } else if (v && Number.isFinite(delta)) {
         try {
           const cur = Number.isFinite(v.currentTime) ? v.currentTime : 0;
           const dur = Number.isFinite(v.duration) ? v.duration : Infinity;
           v.currentTime = Math.max(0, Math.min(dur, cur + delta));
         } catch {}
       }
+    } else if (msg.type === 'ULTRON_PROJ_RELOAD') {
+      reloadPlayer();
     } else if (msg.type === 'ULTRON_PROJ_TELEMETRY_REQ') {
       window.postMessage({
         type: 'ULTRON_PROJ_TELEMETRY_RES',
