@@ -42,7 +42,7 @@ For Brave, Chrome and other Chromium browsers. No account, no ads, no tracking.
 - It doesn't run on Google Meet or Microsoft Teams.
 
 ## Install
-1. Click **Code > Download ZIP** on this page and unzip it somewhere it can stay.
+1. Download `mega-stream-1.6.0.zip` from the [latest release](https://github.com/BrikBeans/mega-stream/releases/latest) and unzip it somewhere it can stay.
 2. Open `brave://extensions` or `chrome://extensions`.
 3. Turn on **Developer mode**, click **Load unpacked** and pick the unzipped folder.
 4. Refresh any stream that was already open.
