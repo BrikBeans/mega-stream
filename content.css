@@ -170,47 +170,38 @@ html.ultron-proj-hide-cursor * {
   background: rgba(255, 255, 255, 0.14);
 }
 
-/* Live latency readout: red dot + seconds */
+/* Live delay badge: square red pixel + seconds, next to the chat title */
 #ultron-proj-latency {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 1;
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 6px;
-  font: 650 13px/16px Inter, "Segoe UI", Roboto, system-ui, sans-serif;
+  gap: 5px;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border: 1px solid rgba(94, 234, 190, 0.45);
+  border-radius: 5px;
+  background: #0b3a2c;
+  color: #8dffd0;
+  font: 650 12px/15px Inter, "Segoe UI", Roboto, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  color: inherit;
   pointer-events: none;
 }
 
 #ultron-proj-latency > i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  width: 6px;
+  height: 6px;
   background: #ff3b4e;
-  box-shadow: 0 0 6px rgba(255, 59, 78, 0.65);
 }
 
 .ultron-latency-header {
-  position: relative !important;
-}
-
-.ultron-latency-header > h2,
-.ultron-latency-header #chat-room-header-label {
-  visibility: hidden !important;
+  display: flex !important;
+  align-items: center !important;
 }
 
 #ultron-proj-latency.on-video {
   position: fixed;
-  left: auto;
-  transform: none;
   z-index: 2147483646;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(6, 24, 18, 0.72);
-  color: #f1fff9;
+  margin: 0;
+  background: rgba(11, 58, 44, 0.8);
 }

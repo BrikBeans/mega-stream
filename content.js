@@ -303,6 +303,13 @@
   }
 
   function applyAllState(pushForceSpeed = false) {
+    // page_hook.js decides about AV1 before settings can load, so YouTube keeps a small "off" note for the next page load.
+    if (/(^|\.)youtube(-nocookie)?\.com$/i.test(location.hostname)) {
+      try {
+        if (settings.activationMode === 'force_off') localStorage.setItem('mega-stream-off', '1');
+        else localStorage.removeItem('mega-stream-off');
+      } catch {}
+    }
     applyVideoEnhancer();
     applyStreamEnhancer();
     pushConfigToMainWorld(pushForceSpeed && speedOn() && settings.rememberSpeed ? Number(settings.playbackSpeed) || 1.0 : undefined);
@@ -451,7 +458,7 @@
     }
   }
 
-  // --- Live latency: a red dot and the seconds, in the chat header (Kick, Twitch); on the video when no chat shows ---
+  // --- Live latency: a small badge next to the chat title (Kick, Twitch); on the video when no chat shows ---
   let latencyEl = null;
   let latencySec = null;
 
@@ -462,7 +469,7 @@
       : /(^|\.)twitch\.tv$/i.test(location.hostname) ? document.getElementById('chat-room-header-label') : null;
     const header = title?.closest('[data-header], .stream-chat-header');
     const r = header?.getBoundingClientRect();
-    return r && r.width > 120 && r.height > 10 && r.right > 0 && r.left < window.innerWidth ? header : null;
+    return r && r.width > 120 && r.height > 10 && r.right > 0 && r.left < window.innerWidth ? title.parentElement : null;
   }
 
   function clearLatency() {
@@ -486,7 +493,8 @@
     if (!host) return;
     if (latencyEl.parentNode !== host) {
       clearLatency();
-      host.appendChild(latencyEl);
+      if (header) header.querySelector('h2, #chat-room-header-label').after(latencyEl);
+      else host.appendChild(latencyEl);
     }
     header?.classList.add('ultron-latency-header');
     latencyEl.classList.toggle('on-video', !header);

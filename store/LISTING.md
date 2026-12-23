@@ -9,15 +9,15 @@
 Best quality, live delay, speed keys and a sharper picture for Kick, Twitch and YouTube. Works especially well with Kick. No account, no ads, no tracking.
 
 Works especially well with Kick
-- Best quality from the start. In testing, Kick's Auto setting stayed at 720p on streams that had 1080p60. Mega Stream picks the best quality for you.
+- Best quality from the start. In tests without a Kick account, Auto stayed at 720p on streams that had 1080p60. With an account you may already get more. Either way, Mega Stream picks the best quality for you.
 - You stay in charge. Pick a quality yourself in Kick's menu and it is left alone until the next stream.
 - Handles bad internet. Three stalls in a minute and it drops one quality step, then tries the better one again later.
-- Live delay in the chat header. A small red dot and the seconds you are behind the streamer, taken from Kick's own player.
+- Live delay next to the chat title. A small badge with the seconds you are behind the streamer, taken from Kick's own player.
 - Smooth motion. Kick is never sped up to catch up, because that makes 60 fps look uneven. If you fall more than 12 seconds behind, it makes one jump forward instead, unless you rewound on purpose.
 
 Twitch and YouTube
 - Best quality. Twitch goes to Source. YouTube goes up to 1440p on a normal screen, and up to 4K in big-screen mode (you choose the limit).
-- Live delay. In the Twitch chat header, or in the corner of a YouTube live video.
+- Live delay. Next to the Twitch chat title, or in the corner of a YouTube live video.
 - Gentle catch-up in big-screen mode. 1.06x when you are more than 8 seconds behind, back to normal at 4.
 
 Speed keys on sites with a normal web video player
@@ -35,10 +35,10 @@ Big-screen mode (projector or TV)
 
 GOOD TO KNOW
 - It can't raise the quality of Netflix, Disney+ or Prime Video.
-- On YouTube it turns down AV1 video, because many graphics cards can't play it smoothly.
+- On YouTube it turns down AV1 video, because many graphics cards can't play it smoothly. Setting Mega Stream to Off stops this from the next page load.
 - Refresh streams that were already open after installing.
 
-Inspired by Video Speed Controller, FastStream and Enhancer. Full credits are on the GitHub page.
+Inspired by Video Speed Controller, FastStream and Enhancer (showing the live delay by the chat was Enhancer's idea). The code is separate. Full credits are on the GitHub page.
 Not made, approved or sponsored by Kick, Twitch, YouTube or Amazon.
 ```
 
@@ -55,7 +55,7 @@ Not made, approved or sponsored by Kick, Twitch, YouTube or Amazon.
 
 **Data collected:** None. Tick none of the data boxes, then tick the three statements at the bottom.
 
-**Privacy policy link:** the PRIVACY.md page on GitHub
+**Privacy policy link:** https://github.com/BrikBeans/mega-stream/blob/main/PRIVACY.md
 
 ## Pictures (in this folder)
 - `screenshot-1.png`, `screenshot-2.png`, `screenshot-3.png` (1280 x 800)

@@ -87,7 +87,9 @@
 
   // --- AV1 block (YouTube only) ---
   // Many graphics cards (e.g. AMD RX 5000) can't decode AV1, so it would run on the CPU. Saying "no" makes YouTube send VP9/H.264.
-  if (isYouTube()) {
+  let switchedOff = false;
+  try { switchedOff = isYouTube() && localStorage.getItem('mega-stream-off') === '1'; } catch {}
+  if (isYouTube() && !switchedOff) {
     const isAv1 = (t) => /av01|av1/i.test(String(t || ''));
     try {
       const real = window.MediaSource?.isTypeSupported;
