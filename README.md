@@ -62,7 +62,7 @@ For Brave, Chrome, Edge, Opera and other Chromium browsers. No account, no ads, 
 **How do I watch streams on a projector, ALR screen or TV?** Big-screen mode activates automatically on an overhead projector screen (or via Always on) with Gray ALR / Cinema Warm / Vivid picture presets, shadow lift, ambient dimmer, windowed fullscreen, and fullscreen cursor auto-hide.
 
 ## Fair questions
-**Is this a copy of other extensions?** The ideas came from three extensions, credited below. The speed box is a deliberate match of the one in Video Speed Controller, whose MIT licence allows that. The rest of the code is separate. See [CREDITS.md](CREDITS.md).
+**Is this a copy of other extensions?** The ideas came from three extensions, credited below. The speed box and the speed buttons in the popup deliberately match the ones in Video Speed Controller, whose MIT licence allows that. The rest of the code is separate. See [CREDITS.md](CREDITS.md).
 
 **Didn't Enhancer already show the delay by the chat?** Yes, and that is where the idea came from. Version 1.6.0 looked too much like it, so 1.6.1 has its own design: a badge next to the chat title, which stays visible.
 

@@ -174,18 +174,23 @@
           </label>
         </div>
       </div>
-      <div class="speed-bar">
-        <button id="speedDown" class="pill-btn">−0.10</button>
-        <button id="speedReset" class="pill-btn speed-readout">1.00×</button>
-        <button id="speedUp" class="pill-btn">+0.10</button>
-      </div>
-      <div class="chip-grid speed-presets">
-        <button class="chip-btn speed-preset" data-speed="0.75">0.75×</button>
-        <button class="chip-btn speed-preset" data-speed="1">1.0×</button>
-        <button class="chip-btn speed-preset" data-speed="1.25">1.25×</button>
-        <button class="chip-btn speed-preset" data-speed="1.5">1.5×</button>
-        <button class="chip-btn speed-preset" data-speed="1.8">1.8×</button>
-        <button class="chip-btn speed-preset" data-speed="2">2.0×</button>
+      <!-- Same layout as Video Speed Controller's popup (MIT, see THIRD_PARTY_LICENSES.md) -->
+      <div class="speed-section">
+        <div class="speed-controls">
+          <button id="speedDown" class="control-btn"><span>-0.1</span></button>
+          <button id="speedReset" class="control-btn reset-btn" title="Your preferred speed">1.8</button>
+          <button id="speedUp" class="control-btn"><span>+0.1</span></button>
+        </div>
+        <div class="preset-grid">
+          <button class="preset-btn" data-speed="0.5">0.5</button>
+          <button class="preset-btn" data-speed="0.75">0.75</button>
+          <button class="preset-btn" data-speed="1.0">1</button>
+          <button class="preset-btn" data-speed="1.25">1.25</button>
+          <button class="preset-btn" data-speed="1.5">1.5</button>
+          <button class="preset-btn" data-speed="1.75">1.75</button>
+          <button class="preset-btn" data-speed="2.0">2</button>
+          <button class="preset-btn" data-speed="2.5">2.5</button>
+        </div>
       </div>
     </section>
 

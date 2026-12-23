@@ -40,7 +40,7 @@ GOOD TO KNOW
 - On YouTube it turns down AV1 video, because many graphics cards can't play it smoothly. Setting Mega Stream to Off stops this from the next page load.
 - Refresh streams that were already open after installing.
 
-Inspired by Video Speed Controller, FastStream and Enhancer (showing the live delay by the chat was Enhancer's idea). The speed box follows Video Speed Controller (MIT licence). Full credits are on the GitHub page.
+Inspired by Video Speed Controller, FastStream and Enhancer (showing the live delay by the chat was Enhancer's idea). The speed box and speed buttons follow Video Speed Controller (MIT licence). Full credits are on the GitHub page.
 Not made, approved or sponsored by Kick, Twitch, YouTube or Amazon.
 ```
 

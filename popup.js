@@ -106,11 +106,8 @@ function renderControls() {
 
   const rawSpd = Number(currentSettings.playbackSpeed);
   const spd = Number.isFinite(rawSpd) ? rawSpd : 1.0;
-  if ($('speedReset')) $('speedReset').textContent = `${spd.toFixed(2)}×`;
+  if ($('speedReset')) $('speedReset').textContent = String(Number(currentSettings.fastSpeed) || 1.8);
   if ($('metricSpeed')) $('metricSpeed').textContent = `${spd.toFixed(2)}×`;
-  document.querySelectorAll('.speed-preset').forEach((btn) => {
-    btn.classList.toggle('active', Math.abs(Number(btn.dataset.speed) - spd) < 0.02);
-  });
 }
 
 const keyLabel = (id) => id.replace('shift+', 'Shift + ').replace(/.$/, (c) => c.toUpperCase());
@@ -380,9 +377,9 @@ async function init() {
 
   $('speedDown')?.addEventListener('click', () => setPlaybackSpeed((Number(currentSettings.playbackSpeed) || 1) - 0.1));
   $('speedUp')?.addEventListener('click', () => setPlaybackSpeed((Number(currentSettings.playbackSpeed) || 1) + 0.1));
-  $('speedReset')?.addEventListener('click', () => setPlaybackSpeed(1.0));
+  $('speedReset')?.addEventListener('click', () => setPlaybackSpeed(Number(currentSettings.fastSpeed) || 1.8));
 
-  document.querySelectorAll('.speed-preset').forEach((btn) => {
+  document.querySelectorAll('.preset-btn').forEach((btn) => {
     btn.addEventListener('click', () => setPlaybackSpeed(Number(btn.dataset.speed)));
   });
 

@@ -1,6 +1,6 @@
 # Third-party licences
 
-The speed box (its look, buttons and behaviour) closely follows Video Speed Controller, https://github.com/igrigorik/videospeed, used under this licence:
+The speed box and the speed buttons in the popup (their look, layout and behaviour) closely follow Video Speed Controller, https://github.com/igrigorik/videospeed, used under this licence:
 
 ```
 MIT License

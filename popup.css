@@ -269,10 +269,6 @@ body {
   gap: 6px;
 }
 
-.chip-grid.speed-presets {
-  grid-template-columns: repeat(6, 1fr);
-}
-
 .chip-btn {
   padding: 6px 4px;
   border-radius: 10px;
@@ -330,10 +326,143 @@ body {
   gap: 8px;
 }
 
-.speed-readout {
-  background: var(--blue-soft);
-  color: var(--blue);
-  border-color: #8fe3c8;
+/* Speed buttons: same as Video Speed Controller's popup (MIT, Copyright (c) 2014 Ilya Grigorik,
+   see THIRD_PARTY_LICENSES.md), including its light and dark colors. */
+.speed-section {
+  --md-surface: #ffffff;
+  --md-surface-variant: #f3f3f3;
+  --md-on-surface: #1c1b1f;
+  --md-primary: #6750a4;
+  --md-primary-container: #eaddff;
+  --md-on-primary: #ffffff;
+  --md-on-primary-container: #21005d;
+  --md-outline-variant: #cac4d0;
+  --md-shadow: rgba(0, 0, 0, 0.1);
+  --md-shadow-2: rgba(0, 0, 0, 0.15);
+  width: 280px;
+  margin: 0 auto;
+  padding: 20px 20px 16px;
+  border-radius: 12px;
+  background: var(--md-surface);
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-color-scheme: dark) {
+  .speed-section {
+    --md-surface: #131316;
+    --md-surface-variant: #2b2930;
+    --md-on-surface: #e6e0e9;
+    --md-primary: #d0bcff;
+    --md-primary-container: #4f378b;
+    --md-on-primary: #371e73;
+    --md-on-primary-container: #eaddff;
+    --md-outline-variant: #49454f;
+    --md-shadow: rgba(0, 0, 0, 0.3);
+    --md-shadow-2: rgba(0, 0, 0, 0.4);
+  }
+}
+
+.speed-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.control-btn,
+.preset-btn {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--md-outline-variant);
+  background-color: var(--md-surface-variant);
+  color: var(--md-on-surface);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.control-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border-radius: 12px;
+}
+
+.preset-btn {
+  padding: 10px 4px;
+  border-radius: 8px;
+}
+
+.control-btn:hover,
+.preset-btn:hover {
+  background-color: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  border-color: var(--md-primary);
+  box-shadow: 0 2px 4px var(--md-shadow);
+  transform: translateY(-1px);
+}
+
+.control-btn:active,
+.preset-btn:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: 0 1px 2px var(--md-shadow);
+}
+
+.preset-btn:active {
+  transform: translateY(0) scale(0.95);
+}
+
+.reset-btn {
+  background-color: var(--md-primary);
+  color: var(--md-on-primary);
+  border-color: var(--md-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.reset-btn:hover {
+  background-color: var(--md-primary);
+  color: var(--md-on-primary);
+  box-shadow: 0 4px 8px var(--md-shadow-2);
+  transform: translateY(-2px);
+}
+
+.control-btn::before,
+.preset-btn::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background-color: currentColor;
+  opacity: 0.1;
+  transform: translate(-50%, -50%);
+  transition: width 0.6s, height 0.6s;
+}
+
+.control-btn:active::before,
+.preset-btn:active::before {
+  width: 300px;
+  height: 300px;
+}
+
+.control-btn:focus-visible,
+.preset-btn:focus-visible {
+  outline: 2px solid var(--md-primary);
+  outline-offset: 2px;
 }
 
 .shortcut-hint {
